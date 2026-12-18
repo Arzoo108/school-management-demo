@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunrise school manager</title>
+<meta name="claude:search" content="A working demo of a school management system with sample data. Browse a dashboard, add and edit students, mark daily attendance, view and pay fee vouchers in PKR, and enter exam marks to see report cards. Looks like an admin panel with a tab bar. Also called school ERP, student information system or SMS demo.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: sticky header with school name, scrollable tab bar, one content column that widens into grids. */
+:root{
+  --bg:#F3F6F6; --surface:#FFFFFF; --surface-2:#EAF0EF; --fg:#13201F; --muted:#586968; --line:#D6E0DF;
+  --accent:#0B6E5F; --accent-fg:#FFFFFF; --accent-soft:#D5ECE7;
+  --good:#1B7A42; --good-soft:#DCF0E3; --warn:#8F5400; --warn-soft:#FAEACB; --bad:#B3261E; --bad-soft:#F9DAD6;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font-head:'Space Grotesk','Inter',system-ui,sans-serif;
+  --radius:8px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1616; --surface:#152120; --surface-2:#1C2B2A; --fg:#E5EFEE; --muted:#9BB1AF; --line:#2A3C3B;
+  --accent:#4DC2AA; --accent-fg:#05201A; --accent-soft:#1A3A35;
+  --good:#6FD197; --good-soft:#18331F; --warn:#E8B04A; --warn-soft:#3A2E14; --bad:#F2928B; --bad-soft:#40201E;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1616; --surface:#152120; --surface-2:#1C2B2A; --fg:#E5EFEE; --muted:#9BB1AF; --line:#2A3C3B;
+  --accent:#4DC2AA; --accent-fg:#05201A; --accent-soft:#1A3A35;
+  --good:#6FD197; --good-soft:#18331F; --warn:#E8B04A; --warn-soft:#3A2E14; --bad:#F2928B; --bad-soft:#40201E;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:14px;line-height:1.5}
+h1,h2,h3{font-family:var(--font-head);margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.gutter{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.inner{max-width:1100px;margin:0 auto}
+header.top{background:var(--surface);border-bottom:1px solid var(--line)}
+header.top .inner{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding-block:14px}
+.crest{width:40px;height:40px;border-radius:8px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-family:var(--font-head);font-weight:700;font-size:17px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0;flex:1 1 240px}
+.brand h1{font-size:18px;line-height:1.2}
+.brand p{margin:0;color:var(--muted);font-size:12.5px}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--warn-soft);color:var(--warn)}
+.who{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+nav.tabs{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+nav.tabs .inner{display:flex;gap:4px;overflow-x:auto}
+.tab{border:0;background:none;padding:12px 14px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+.tab:hover{color:var(--fg)}
+.tab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+main{padding-block:20px 48px}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px}
+.head h2{font-size:22px}
+.head p{margin:2px 0 0;color:var(--muted)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--surface);padding:7px 13px;border-radius:var(--radius);cursor:pointer;font-weight:500}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:4px 10px;font-size:13px}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.danger.on{background:var(--bad);color:#fff}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+input[type=text],input[type=search],input[type=date],input[type=number],select{border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);padding:7px 10px;min-width:0;width:100%}
+.tools .field{width:auto}
+.tools select,.tools input{width:auto}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;min-width:0}
+.tile span{display:block;color:var(--muted);font-size:12.5px}
+.tile strong{display:block;font-family:var(--font-head);font-size:26px;line-height:1.25;font-variant-numeric:tabular-nums}
+.tile em{font-style:normal;font-size:12.5px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;min-width:0}
+.panel h3{font-size:15px;margin-bottom:12px}
+.row{display:grid;grid-template-columns:72px 1fr 64px;gap:10px;align-items:center;margin-bottom:9px;font-size:13px}
+.row .n{color:var(--muted);font-variant-numeric:tabular-nums}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.bar{height:10px;background:var(--surface-2);border-radius:5px;display:flex;overflow:hidden}
+.bar i{display:block;height:100%}
+.bar .a{background:var(--accent)}
+.bar .w{background:var(--warn)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.list small{color:var(--muted);display:block}
+.tblwrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:var(--surface-2);font-weight:600}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td .act{display:flex;gap:6px;justify-content:flex-end}
+.badge{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:600}
+.badge.good{background:var(--good-soft);color:var(--good)}
+.badge.warn{background:var(--warn-soft);color:var(--warn)}
+.badge.bad{background:var(--bad-soft);color:var(--bad)}
+.badge.mute{background:var(--surface-2);color:var(--muted)}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:5px 12px;cursor:pointer;font-weight:600;color:var(--muted);border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"].P{background:var(--good-soft);color:var(--good)}
+.seg button[aria-pressed="true"].A{background:var(--bad-soft);color:var(--bad)}
+.seg button[aria-pressed="true"].L{background:var(--warn-soft);color:var(--warn)}
+.summary{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 12px;color:var(--muted)}
+.summary b{color:var(--fg);font-variant-numeric:tabular-nums}
+.marks{width:62px;text-align:right;padding:4px 6px}
+.note{color:var(--muted);font-size:12.5px;margin-top:12px}
+.next li{margin-bottom:4px}
+.overlay{position:fixed;inset:0;background:rgba(8,16,16,.55);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:24px max(16px,env(safe-area-inset-left,0px));z-index:30}
+.modal{background:var(--surface);border-radius:12px;border:1px solid var(--line);width:100%;max-width:560px;padding:20px;margin-block:auto}
+.modal.wide{max-width:680px}
+.modal h3{font-size:18px;margin-bottom:14px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.form .full{grid-column:1/-1}
+.mfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.err{color:var(--bad);font-size:13px;min-height:18px}
+.paper{border:1px solid var(--line);border-radius:6px;padding:16px;position:relative}
+.paper h4{font-family:var(--font-head);margin:0;font-size:16px}
+.paper .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 16px;margin:12px 0}
+.paper .meta span{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.paper table{min-width:0}
+.paper tfoot td{font-weight:700;border-top:2px solid var(--line)}
+.stamp{position:absolute;right:16px;top:14px;border:2px solid var(--good);color:var(--good);padding:2px 10px;border-radius:4px;font-weight:700;letter-spacing:.1em;transform:rotate(-6deg)}
+.sign{display:flex;justify-content:space-between;gap:16px;margin-top:28px;font-size:12px;color:var(--muted)}
+.sign div{border-top:1px solid var(--muted);padding-top:4px;min-width:120px;text-align:center}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:99px;font-weight:500;z-index:40;max-width:calc(100% - 32px)}
+@media (max-width:520px){.head h2{font-size:19px}.tile strong{font-size:22px}}
+@media (prefers-reduced-motion:no-preference){.overlay{animation:fade .15s ease-out}@keyframes fade{from{opacity:0}}}
+body{margin:0}
+[hidden]{display:none!important}
+</style>
+
+</head>
+<body>
+<header class="top gutter">
+  <div class="inner">
+    <div class="brand">
+      <div class="crest">SP</div>
+      <div><h1>Sunrise Public School</h1><p>Academic year 2026–27 · Lahore campus</p></div>
+    </div>
+    <span class="pill">Demo with sample data</span>
+    <div class="who">Signed in as Admin <button class="btn sm" data-a="reset">Reset demo data</button></div>
+  </div>
+</header>
+<nav class="tabs gutter" aria-label="Sections"><div class="inner" id="tabs" role="tablist"></div></nav>
+<main class="gutter"><div class="inner" id="view"></div></main>
+<div id="modal"></div>
+<div id="toast" hidden></div>
+
+<script>
+(function(){
+var TODAY='2026-12-18',MONTH='2026-12',PREV='2026-11';
+var SUBJECTS=['English','Urdu','Mathematics','Science','Islamiyat','Computer'];
+var TUITION={6:3000,7:3200,8:3500,9:4000,10:4500},CLASSES=[6,7,8,9,10],COMPUTER=300,LATE=200;
+var TABS=[['dashboard','Dashboard'],['students','Students'],['attendance','Attendance'],['fees','Fees'],['results','Results']];
+var BOYS=['Ahmed','Ali','Hamza','Usman','Bilal','Hassan','Zain','Abdullah','Talha','Faizan','Saad','Umar','Hashir','Danish','Arslan','Shahzaib','Mustafa','Ibrahim','Haris','Raza'];
+var GIRLS=['Ayesha','Fatima','Zainab','Maryam','Hira','Sana','Areeba','Noor','Iqra','Laiba','Mahnoor','Eman','Rida','Anaya','Hafsa','Kinza','Maham','Sidra','Amna','Zara'];
+var FATHERS=['Muhammad Aslam','Abdul Rehman','Tariq Mehmood','Imran Shahid','Khalid Hussain','Naveed Iqbal','Rashid Ali','Shahid Anwar','Javed Akhtar','Nadeem Abbas','Kamran','Irfan','Zahid Mahmood','Aamir','Waqas Ahmed','Saeed'];
+var SUR=['Khan','Butt','Malik','Sheikh','Qureshi','Chaudhry','Raza','Iqbal','Hussain','Ansari','Mirza','Bhatti'];
+var S,ui;
+
+function $(s){return document.querySelector(s)}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function money(n){return 'PKR '+Number(n).toLocaleString('en-PK')}
+function dfmt(d){return new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
+function mfmt(m){return new Date(m+'-01T00:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'})}
+function stu(id){return S.students.filter(function(s){return s.id===id})[0]}
+function grade(p){return p>=80?'A1':p>=70?'A':p>=60?'B':p>=50?'C':p>=40?'D':p>=33?'E':'F'}
+function ord(n){var s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])}
+function gbadge(g){return '<span class="badge '+(g==='F'?'bad':g==='E'||g==='D'?'warn':'good')+'">'+g+'</span>'}
+function pad(n,l){return String(n).padStart(l,'0')}
+
+function rng(seed){return function(){seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296}}
+function build(){
+  var r=rng(2026);function pick(a){return a[Math.floor(r()*a.length)]}
+  var students=[],n=0;
+  CLASSES.forEach(function(c){for(var i=1;i<=8;i++){n++;var f=r()<.5,sur=pick(SUR);
+    students.push({id:'S'+pad(n,3),name:pick(f?GIRLS:BOYS)+' '+sur,father:pick(FATHERS)+' '+sur,cls:c,roll:i,gender:f?'F':'M',
+      phone:'03'+pick(['00','01','21','33','45'])+'-'+pad(Math.floor(r()*9000000+1000000),7)})}});
+  var fees=[];
+  students.forEach(function(s){[PREV,MONTH].forEach(function(m){var paid=r()<(m===PREV?.9:.62);
+    fees.push({no:m.slice(2,4)+m.slice(5)+'-'+s.id.slice(1),sid:s.id,month:m,status:paid?'paid':'unpaid',
+      paidOn:paid?m+'-'+pad(2+Math.floor(r()*8),2):null,paidAmount:paid?TUITION[s.cls]+COMPUTER:null})})});
+  var att={};['2026-12-14','2026-12-15','2026-12-16','2026-12-17',TODAY].forEach(function(d){att[d]={};
+    students.forEach(function(s){if(d===TODAY&&s.cls===10)return;var x=r();att[d][s.id]=x<.9?'P':x<.96?'A':'L'})});
+  var marks={};students.forEach(function(s){var base=48+r()*42;marks[s.id]={};
+    SUBJECTS.forEach(function(j){marks[s.id][j]=Math.max(18,Math.min(99,Math.round(base+(r()-.5)*26)))})});
+  return {students:students,fees:fees,att:att,marks:marks,log:[
+    {t:'09:05',m:'Attendance marked for Class 6 to Class 9'},{t:'09:40',m:'Fee voucher 2612-S004 marked paid'},{t:'10:12',m:'Midterm marks entered for Class 8'}]};
+}
+function resetUi(){ui={q:'',cls:'all',fcls:'all',fstatus:'all',fmonth:MONTH,acls:6,adate:TODAY,draft:null,rcls:6,del:null};loadDraft()}
+function now(){return new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
+function log(m){S.log.unshift({t:now(),m:m});S.log=S.log.slice(0,8)}
+function toast(m){var t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(function(){t.hidden=true},2600)}
+
+function due(f){var s=stu(f.sid);if(f.status==='paid')return f.paidAmount;
+  return TUITION[s.cls]+COMPUTER+(TODAY>f.month+'-10'?LATE:0)}
+function feeOf(sid,m){return S.fees.filter(function(f){return f.sid===sid&&f.month===m})[0]}
+function total(sid){var m=S.marks[sid],t=0;SUBJECTS.forEach(function(j){t+=Number(m[j])||0});return t}
+function classStudents(c){return S.students.filter(function(s){return s.cls===Number(c)})}
+function classOpts(sel,all){var h=all?'<option value="all">All classes</option>':'';
+  CLASSES.forEach(function(c){h+='<option value="'+c+'"'+(String(sel)===String(c)?' selected':'')+'>Class '+c+'</option>'});return h}
+
+/* ---------- views ---------- */
+function vDashboard(){
+  var today=S.att[TODAY]||{},p=0,m=0;
+  S.students.forEach(function(s){var v=today[s.id];if(v){m++;if(v==='P')p++}});
+  var dec=S.fees.filter(function(f){return f.month===MONTH}),col=0,pen=0,unpaid=[];
+  dec.forEach(function(f){if(f.status==='paid')col+=f.paidAmount;else{pen+=due(f);unpaid.push(f)}});
+  var h='<div class="head"><div><h2>Dashboard</h2><p>'+dfmt(TODAY)+' · Friday</p></div></div>';
+  h+='<div class="tiles">'+
+    '<div class="tile"><span>Students enrolled</span><strong>'+S.students.length+'</strong><em>Class 6 to Class 10</em></div>'+
+    '<div class="tile"><span>Present today</span><strong>'+(m?Math.round(p/m*100)+'%':'—')+'</strong><em>'+p+' of '+m+' marked</em></div>'+
+    '<div class="tile"><span>Fees collected, '+mfmt(MONTH)+'</span><strong>'+money(col)+'</strong><em>'+(dec.length-unpaid.length)+' of '+dec.length+' vouchers paid</em></div>'+
+    '<div class="tile"><span>Fees pending</span><strong>'+money(pen)+'</strong><em>'+unpaid.length+' vouchers unpaid</em></div></div>';
+  h+='<div class="grid2"><div class="panel"><h3>Attendance today by class</h3>';
+  CLASSES.forEach(function(c){var cs=classStudents(c),pp=0,mm=0;cs.forEach(function(s){var v=today[s.id];if(v){mm++;if(v==='P')pp++}});
+    h+='<div class="row"><span class="n">Class '+c+'</span>'+(mm?'<div class="bar"><i class="a" style="width:'+Math.round(pp/mm*100)+'%"></i></div><span class="v">'+Math.round(pp/mm*100)+'%</span>':
+      '<span class="badge mute" style="justify-self:start">Not marked yet</span><span></span>')+'</div>'});
+  h+='</div><div class="panel"><h3>'+mfmt(MONTH)+' fee collection by class</h3>';
+  CLASSES.forEach(function(c){var a=0,b=0;dec.forEach(function(f){if(stu(f.sid).cls!==c)return;if(f.status==='paid')a+=f.paidAmount;else b+=due(f)});
+    var t=a+b;h+='<div class="row"><span class="n">Class '+c+'</span><div class="bar"><i class="a" style="width:'+(a/t*100)+'%"></i><i class="w" style="width:'+(b/t*100)+'%"></i></div><span class="v">'+Math.round(a/t*100)+'%</span></div>'});
+  h+='<div class="legend"><span><b style="background:var(--accent)"></b>Collected</span><span><b style="background:var(--warn)"></b>Pending</span></div></div></div>';
+  h+='<div class="grid2" style="margin-top:12px"><div class="panel"><h3>Unpaid vouchers</h3><ul class="list">';
+  unpaid.slice(0,5).forEach(function(f){var s=stu(f.sid);h+='<li><div>'+esc(s.name)+'<small>Class '+s.cls+' · '+money(due(f))+'</small></div><button class="btn sm" data-a="voucher" data-no="'+f.no+'">View voucher</button></li>'});
+  if(!unpaid.length)h+='<li>Everyone has paid.</li>';
+  h+='</ul></div><div class="panel"><h3>Recent activity</h3><ul class="list">';
+  S.log.forEach(function(l){h+='<li><span>'+esc(l.m)+'</span><small>'+l.t+'</small></li>'});
+  h+='</ul></div></div>';
+  h+='<div class="panel next" style="margin-top:12px"><h3>Planned for the full version</h3><ul style="margin:0;padding-left:18px;color:var(--muted)">'+
+    '<li>Login with separate roles for admin, teacher, parent and student</li><li>Parent portal with attendance, results and fee status</li>'+
+    '<li>SMS or WhatsApp alerts for absences and fee reminders</li><li>Online fee payment, timetable, staff payroll and printable report cards</li></ul></div>';
+  return h;
+}
+
+function stuRows(){
+  var q=ui.q.toLowerCase(),rows=S.students.filter(function(s){return (ui.cls==='all'||String(s.cls)===ui.cls)&&(!q||(s.name+' '+s.father).toLowerCase().indexOf(q)>-1)});
+  if(!rows.length)return '<tr><td colspan="7"><div class="empty">No students match. Clear the search or choose another class.</div></td></tr>';
+  return rows.map(function(s){var f=feeOf(s.id,MONTH),st=f?(f.status==='paid'?'<span class="badge good">Paid</span>':'<span class="badge bad">Unpaid</span>'):'<span class="badge mute">None</span>';
+    return '<tr><td class="num">'+s.roll+'</td><td><strong>'+esc(s.name)+'</strong></td><td>'+esc(s.father)+'</td><td>Class '+s.cls+'</td><td>'+esc(s.phone)+'</td><td>'+st+'</td>'+
+      '<td><div class="act"><button class="btn sm" data-a="editStu" data-id="'+s.id+'">Edit</button><button class="btn sm danger'+(ui.del===s.id?' on':'')+'" data-a="delStu" data-id="'+s.id+'">'+(ui.del===s.id?'Confirm delete':'Delete')+'</button></div></td></tr>'}).join('');
+}
+function vStudents(){
+  return '<div class="head"><div><h2>Students</h2><p>'+S.students.length+' enrolled. Add, edit or remove records.</p></div>'+
+    '<div class="tools"><div class="field"><label for="q">Search</label><input type="search" id="q" data-f="q" placeholder="Name or father" value="'+esc(ui.q)+'"></div>'+
+    '<div class="field"><label for="cf">Class</label><select id="cf" data-f="cls">'+classOpts(ui.cls,true)+'</select></div>'+
+    '<div class="field"><label>&nbsp;</label><button class="btn primary" data-a="addStu">Add student</button></div></div></div>'+
+    '<div class="tblwrap"><table><thead><tr><th class="num">Roll</th><th>Name</th><th>Father name</th><th>Class</th><th>Phone</th><th>'+mfmt(MONTH).split(' ')[0]+' fee</th><th></th></tr></thead><tbody id="stuBody">'+stuRows()+'</tbody></table></div>';
+}
+
+function loadDraft(){var d=S.att[ui.adate]||{};ui.draft={};classStudents(ui.acls).forEach(function(s){if(d[s.id])ui.draft[s.id]=d[s.id]})}
+function attSummary(){var cs=classStudents(ui.acls),c={P:0,A:0,L:0,u:0};cs.forEach(function(s){var v=ui.draft[s.id];if(v)c[v]++;else c.u++});
+  return '<span>Present <b>'+c.P+'</b></span><span>Absent <b>'+c.A+'</b></span><span>Leave <b>'+c.L+'</b></span><span>Not marked <b>'+c.u+'</b></span>'}
+function vAttendance(){
+  var h='<div class="head"><div><h2>Attendance</h2><p>Mark each student, then save the day.</p></div><div class="tools">'+
+    '<div class="field"><label for="ac">Class</label><select id="ac" data-f="acls">'+classOpts(ui.acls)+'</select></div>'+
+    '<div class="field"><label for="ad">Date</label><input type="date" id="ad" data-f="adate" max="'+TODAY+'" value="'+ui.adate+'"></div>'+
+    '<div class="field"><label>&nbsp;</label><button class="btn" data-a="allP">Mark all present</button></div>'+
+    '<div class="field"><label>&nbsp;</label><button class="btn primary" data-a="saveAtt">Save attendance</button></div></div></div>'+
+    '<div class="summary" id="attSum">'+attSummary()+'</div><div class="tblwrap"><table style="min-width:480px"><thead><tr><th class="num">Roll</th><th>Name</th><th>Status</th></tr></thead><tbody>';
+  classStudents(ui.acls).forEach(function(s){var v=ui.draft[s.id];
+    h+='<tr><td class="num">'+s.roll+'</td><td>'+esc(s.name)+'</td><td><div class="seg" role="group" aria-label="Status for '+esc(s.name)+'">'+
+      [['P','Present'],['A','Absent'],['L','Leave']].map(function(o){return '<button class="'+o[0]+'" data-a="mark" data-id="'+s.id+'" data-v="'+o[0]+'" aria-pressed="'+(v===o[0])+'" title="'+o[1]+'">'+o[0]+'</button>'}).join('')+'</div></td></tr>'});
+  return h+'</tbody></table></div><p class="note">P is present, A is absent, L is on leave. Past days can be corrected from the date box.</p>';
+}
+
+function feeRows(){
+  var rows=S.fees.filter(function(f){var s=stu(f.sid);return f.month===ui.fmonth&&(ui.fcls==='all'||String(s.cls)===ui.fcls)&&(ui.fstatus==='all'||f.status===ui.fstatus)});
+  var col=0,pen=0;rows.forEach(function(f){if(f.status==='paid')col+=f.paidAmount;else pen+=due(f)});
+  var b=rows.map(function(f){var s=stu(f.sid);return '<tr><td>'+f.no+'</td><td>'+esc(s.name)+'</td><td>Class '+s.cls+'</td><td class="num">'+money(due(f))+'</td>'+
+    '<td>'+(f.status==='paid'?'<span class="badge good">Paid '+dfmt(f.paidOn).replace(/ 20\d\d$/,'')+'</span>':'<span class="badge bad">Unpaid</span>')+'</td>'+
+    '<td><div class="act"><button class="btn sm" data-a="voucher" data-no="'+f.no+'">Voucher</button>'+(f.status==='unpaid'?'<button class="btn sm primary" data-a="pay" data-no="'+f.no+'">Mark paid</button>':'')+'</div></td></tr>'}).join('');
+  return {sum:'<span>Vouchers <b>'+rows.length+'</b></span><span>Collected <b>'+money(col)+'</b></span><span>Pending <b>'+money(pen)+'</b></span>',
+    body:b||'<tr><td colspan="6"><div class="empty">No vouchers match these filters.</div></td></tr>'};
+}
+function vFees(){
+  var r=feeRows();
+  return '<div class="head"><div><h2>Fees</h2><p>Monthly vouchers. Unpaid vouchers after the 10th carry a PKR '+LATE+' late fee.</p></div><div class="tools">'+
+    '<div class="field"><label for="fm">Month</label><select id="fm" data-f="fmonth"><option value="'+MONTH+'"'+(ui.fmonth===MONTH?' selected':'')+'>'+mfmt(MONTH)+'</option><option value="'+PREV+'"'+(ui.fmonth===PREV?' selected':'')+'>'+mfmt(PREV)+'</option></select></div>'+
+    '<div class="field"><label for="fc">Class</label><select id="fc" data-f="fcls">'+classOpts(ui.fcls,true)+'</select></div>'+
+    '<div class="field"><label for="fs">Status</label><select id="fs" data-f="fstatus"><option value="all">All</option><option value="paid"'+(ui.fstatus==='paid'?' selected':'')+'>Paid</option><option value="unpaid"'+(ui.fstatus==='unpaid'?' selected':'')+'>Unpaid</option></select></div></div></div>'+
+    '<div class="summary" id="feeSum">'+r.sum+'</div><div class="tblwrap"><table><thead><tr><th>Voucher no.</th><th>Student</th><th>Class</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead><tbody id="feeBody">'+r.body+'</tbody></table></div>';
+}
+
+function resRow(s){var t=total(s.id),p=t/SUBJECTS.length;
+  return '<tr data-row="'+s.id+'"><td class="num">'+s.roll+'</td><td>'+esc(s.name)+'</td>'+SUBJECTS.map(function(j){return '<td><input class="marks" type="number" min="0" max="100" data-f="mark" data-id="'+s.id+'" data-sub="'+j+'" aria-label="'+j+' marks for '+esc(s.name)+'" value="'+S.marks[s.id][j]+'"></td>'}).join('')+
+    '<td class="num" data-c="t">'+t+'</td><td class="num" data-c="p">'+p.toFixed(1)+'%</td><td data-c="g">'+gbadge(grade(p))+'</td><td><button class="btn sm" data-a="card" data-id="'+s.id+'">Report card</button></td></tr>'}
+function vResults(){
+  return '<div class="head"><div><h2>Results</h2><p>Midterm exam 2026. Each subject is out of 100. Edit a mark and the totals update.</p></div><div class="tools">'+
+    '<div class="field"><label for="rc">Class</label><select id="rc" data-f="rcls">'+classOpts(ui.rcls)+'</select></div></div></div>'+
+    '<div class="tblwrap"><table style="min-width:900px"><thead><tr><th class="num">Roll</th><th>Name</th>'+SUBJECTS.map(function(j){return '<th>'+j+'</th>'}).join('')+'<th class="num">Total /'+SUBJECTS.length*100+'</th><th class="num">%</th><th>Grade</th><th></th></tr></thead><tbody>'+
+    classStudents(ui.rcls).map(resRow).join('')+'</tbody></table></div><p class="note">Grades: A1 80 and above, A 70, B 60, C 50, D 40, E 33, F below 33.</p>';
+}
+
+/* ---------- modals ---------- */
+function openModal(html,wide){$('#modal').innerHTML='<div class="overlay" data-a="closeBg"><div class="modal'+(wide?' wide':'')+'" role="dialog" aria-modal="true">'+html+'</div></div>'}
+function closeModal(){$('#modal').innerHTML=''}
+function stuForm(s){
+  var e=!!s;s=s||{name:'',father:'',cls:6,gender:'M',phone:''};
+  openModal('<h3>'+(e?'Edit student':'Add student')+'</h3><form id="stuForm" data-id="'+(e?s.id:'')+'"><div class="form">'+
+    '<div class="field"><label for="fn">Student name</label><input type="text" id="fn" value="'+esc(s.name)+'" autocomplete="off"></div>'+
+    '<div class="field"><label for="ff">Father name</label><input type="text" id="ff" value="'+esc(s.father)+'" autocomplete="off"></div>'+
+    '<div class="field"><label for="fcl">Class</label><select id="fcl">'+classOpts(s.cls)+'</select></div>'+
+    '<div class="field"><label for="fg">Gender</label><select id="fg"><option value="M"'+(s.gender==='M'?' selected':'')+'>Male</option><option value="F"'+(s.gender==='F'?' selected':'')+'>Female</option></select></div>'+
+    '<div class="field full"><label for="fp">Parent phone</label><input type="text" id="fp" value="'+esc(s.phone)+'" placeholder="0300-0000000" autocomplete="off"></div></div>'+
+    '<div class="err" id="ferr"></div><div class="mfoot"><button type="button" class="btn" data-a="close">Cancel</button><button type="submit" class="btn primary">'+(e?'Save changes':'Add student')+'</button></div></form>');
+  setTimeout(function(){var i=$('#fn');if(i)i.focus()},0);
+}
+function voucher(no){
+  var f=S.fees.filter(function(x){return x.no===no})[0],s=stu(f.sid),late=f.status==='unpaid'&&TODAY>f.month+'-10';
+  openModal('<h3>Fee voucher</h3><div class="paper">'+(f.status==='paid'?'<div class="stamp">PAID</div>':'')+
+    '<h4>Sunrise Public School</h4><div style="color:var(--muted);font-size:12.5px">Fee challan · '+mfmt(f.month)+'</div>'+
+    '<div class="meta"><div><span>Voucher no.</span>'+f.no+'</div><div><span>Due date</span>'+dfmt(f.month+'-10')+'</div>'+
+    '<div><span>Student</span>'+esc(s.name)+'</div><div><span>Class and roll no.</span>Class '+s.cls+' · '+s.roll+'</div>'+
+    '<div><span>Father name</span>'+esc(s.father)+'</div><div><span>School account</span>0123-4567890-01</div></div>'+
+    '<table><thead><tr><th>Item</th><th class="num">Amount</th></tr></thead><tbody><tr><td>Tuition fee</td><td class="num">'+money(TUITION[s.cls])+'</td></tr>'+
+    '<tr><td>Computer lab fee</td><td class="num">'+money(COMPUTER)+'</td></tr>'+(late?'<tr><td>Late fee (after the 10th)</td><td class="num">'+money(LATE)+'</td></tr>':'')+'</tbody>'+
+    '<tfoot><tr><td>'+(f.status==='paid'?'Paid on '+dfmt(f.paidOn):'Payable')+'</td><td class="num">'+money(due(f))+'</td></tr></tfoot></table>'+
+    '<p class="note" style="margin-bottom:0">Sample voucher with a made-up account number.</p></div>'+
+    '<div class="mfoot">'+(f.status==='unpaid'?'<button class="btn primary" data-a="pay" data-no="'+f.no+'" data-keep="1">Mark paid</button>':'')+'<button class="btn" data-a="close">Close</button></div>',true);
+}
+function card(id){
+  var s=stu(id),t=total(id),p=t/SUBJECTS.length,pass=SUBJECTS.every(function(j){return S.marks[id][j]>=33});
+  var ranked=classStudents(s.cls).map(function(x){return {id:x.id,t:total(x.id)}}).sort(function(a,b){return b.t-a.t});
+  var pos=ranked.map(function(x){return x.id}).indexOf(id)+1;
+  var rem=!pass?'Needs to pass the failed subject(s) before promotion.':p>=80?'Excellent performance. Keep it up.':p>=70?'Very good result.':p>=60?'Good. Can improve in weaker subjects.':'Satisfactory. More practice is needed.';
+  openModal('<h3>Report card</h3><div class="paper"><h4>Sunrise Public School</h4><div style="color:var(--muted);font-size:12.5px">Midterm exam 2026 · Academic year 2026–27</div>'+
+    '<div class="meta"><div><span>Student</span>'+esc(s.name)+'</div><div><span>Father name</span>'+esc(s.father)+'</div><div><span>Class and roll no.</span>Class '+s.cls+' · '+s.roll+'</div><div><span>Position in class</span>'+ord(pos)+' of '+ranked.length+'</div></div>'+
+    '<table><thead><tr><th>Subject</th><th class="num">Marks /100</th><th>Grade</th></tr></thead><tbody>'+
+    SUBJECTS.map(function(j){var m=S.marks[id][j];return '<tr><td>'+j+'</td><td class="num">'+m+'</td><td>'+gbadge(grade(m))+'</td></tr>'}).join('')+'</tbody>'+
+    '<tfoot><tr><td>Total</td><td class="num">'+t+' / '+SUBJECTS.length*100+'</td><td>'+gbadge(grade(p))+'</td></tr></tfoot></table>'+
+    '<div class="meta" style="margin-bottom:0"><div><span>Percentage</span>'+p.toFixed(1)+'%</div><div><span>Result</span>'+(pass?'<span class="badge good">Pass</span>':'<span class="badge bad">Fail</span>')+'</div></div>'+
+    '<p style="margin:12px 0 0"><span style="color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em">Remarks</span><br>'+rem+'</p>'+
+    '<div class="sign"><div>Class teacher</div><div>Principal</div></div></div><div class="mfoot"><button class="btn" data-a="close">Close</button></div>',true);
+}
+
+/* ---------- shell ---------- */
+function route(){var h=location.hash.slice(1);return TABS.some(function(t){return t[0]===h})?h:'dashboard'}
+function render(){
+  var v=route();
+  $('#tabs').innerHTML=TABS.map(function(t){return '<button class="tab" role="tab" aria-selected="'+(t[0]===v)+'" data-a="go" data-v="'+t[0]+'">'+t[1]+'</button>'}).join('');
+  $('#view').innerHTML={dashboard:vDashboard,students:vStudents,attendance:vAttendance,fees:vFees,results:vResults}[v]();
+}
+function refreshFees(){var r=feeRows();$('#feeSum').innerHTML=r.sum;$('#feeBody').innerHTML=r.body}
+
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-a]');if(!el)return;var a=el.dataset.a,id=el.dataset.id;
+  if(a==='closeBg'){if(e.target===el)closeModal();return}
+  if(a==='close'){closeModal();return}
+  if(a==='go'){location.hash=el.dataset.v;return}
+  if(a==='reset'){S=build();resetUi();closeModal();render();toast('Demo data reset');return}
+  if(a==='addStu'){stuForm();return}
+  if(a==='editStu'){stuForm(stu(id));return}
+  if(a==='delStu'){if(ui.del===id){var s=stu(id);S.students=S.students.filter(function(x){return x.id!==id});S.fees=S.fees.filter(function(f){return f.sid!==id});
+      delete S.marks[id];log('Removed student '+s.name);ui.del=null;toast(s.name+' removed')}else ui.del=id;
+    $('#stuBody').innerHTML=stuRows();return}
+  if(a==='mark'){ui.draft[id]=el.dataset.v;var row=el.closest('.seg');row.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String(b===el))});$('#attSum').innerHTML=attSummary();return}
+  if(a==='allP'){classStudents(ui.acls).forEach(function(s){ui.draft[s.id]='P'});render();return}
+  if(a==='saveAtt'){var d=S.att[ui.adate]=S.att[ui.adate]||{};var n=0;classStudents(ui.acls).forEach(function(s){if(ui.draft[s.id]){d[s.id]=ui.draft[s.id];n++}else delete d[s.id]});
+    log('Attendance saved for Class '+ui.acls+', '+dfmt(ui.adate));toast(n?'Attendance saved for Class '+ui.acls:'Nothing marked yet');return}
+  if(a==='voucher'){voucher(el.dataset.no);return}
+  if(a==='pay'){var f=S.fees.filter(function(x){return x.no===el.dataset.no})[0],amt=due(f);f.paidAmount=amt;f.status='paid';f.paidOn=TODAY;
+    log('Voucher '+f.no+' marked paid ('+money(amt)+')');toast('Voucher '+f.no+' marked paid');
+    if(el.dataset.keep)closeModal();render();return}
+  if(a==='card'){card(id);return}
+});
+document.addEventListener('input',function(e){
+  var el=e.target,f=el.dataset.f;if(!f)return;
+  if(f==='q'){ui.q=el.value;$('#stuBody').innerHTML=stuRows()}
+  if(f==='mark'){var v=el.value===''?0:Math.max(0,Math.min(100,Math.round(Number(el.value))));S.marks[el.dataset.id][el.dataset.sub]=v;
+    var row=el.closest('tr'),t=total(el.dataset.id),p=t/SUBJECTS.length;row.querySelector('[data-c=t]').textContent=t;row.querySelector('[data-c=p]').textContent=p.toFixed(1)+'%';row.querySelector('[data-c=g]').innerHTML=gbadge(grade(p))}
+});
+document.addEventListener('change',function(e){
+  var el=e.target,f=el.dataset.f;if(!f)return;
+  if(f==='cls'){ui.cls=el.value;$('#stuBody').innerHTML=stuRows()}
+  if(f==='acls'){ui.acls=Number(el.value);loadDraft();render()}
+  if(f==='adate'){if(el.value){ui.adate=el.value>TODAY?TODAY:el.value;loadDraft();render()}}
+  if(f==='fmonth'||f==='fcls'||f==='fstatus'){ui[f]=el.value;refreshFees()}
+  if(f==='rcls'){ui.rcls=Number(el.value);render()}
+});
+document.addEventListener('submit',function(e){
+  if(e.target.id!=='stuForm')return;e.preventDefault();
+  var id=e.target.dataset.id,name=$('#fn').value.trim(),father=$('#ff').value.trim(),phone=$('#fp').value.trim();
+  if(!name||!father){$('#ferr').textContent='Enter both the student name and the father name.';return}
+  var cls=Number($('#fcl').value),g=$('#fg').value;
+  if(id){var s=stu(id);if(s.cls!==cls){var rolls=classStudents(cls).map(function(x){return x.roll});s.roll=(rolls.length?Math.max.apply(null,rolls):0)+1;
+      var f=feeOf(id,MONTH);if(f&&f.status==='unpaid'){}}
+    s.name=name;s.father=father;s.cls=cls;s.gender=g;s.phone=phone;log('Updated record of '+name);toast('Changes saved')}
+  else{var nid='S'+pad(Math.max.apply(null,S.students.map(function(x){return Number(x.id.slice(1))}))+1,3),rs=classStudents(cls).map(function(x){return x.roll});
+    S.students.push({id:nid,name:name,father:father,cls:cls,roll:(rs.length?Math.max.apply(null,rs):0)+1,gender:g,phone:phone});
+    S.fees.push({no:MONTH.slice(2,4)+MONTH.slice(5)+'-'+nid.slice(1),sid:nid,month:MONTH,status:'unpaid',paidOn:null,paidAmount:null});
+    S.marks[nid]={};SUBJECTS.forEach(function(j){S.marks[nid][j]=0});log('Admitted '+name+' to Class '+cls);toast(name+' added to Class '+cls)}
+  closeModal();render();
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeModal()});
+window.addEventListener('hashchange',function(){closeModal();render()});
+
+S=build();resetUi();render();
+})();
+</script>
+</body>
+</html>
